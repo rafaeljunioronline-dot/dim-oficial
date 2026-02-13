@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* AQUI CONFIGURAMOS O FUNDO GLOBAL DO SITE */
+body {
+  /* Modo Claro (Padrão): Fundo Cinza Gelo (gray-50) e Texto Quase Preto (gray-900)
+     Modo Escuro (Dark): Fundo Preto DIM (dim-black) e Texto Branco
+  */
+  @apply bg-gray-50 text-gray-900 dark:bg-dim-black dark:text-white antialiased transition-colors duration-300;
+}
+
+/* Animações Personalizadas */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleUp {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.animate-scale-up {
+  animation: scaleUp 0.2s ease-out;
+}
