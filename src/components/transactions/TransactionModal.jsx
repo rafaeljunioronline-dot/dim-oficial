@@ -3,8 +3,8 @@ import { supabase } from '../../services/supabase';
 import { useWallet } from '../../contexts/WalletContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Modal } from '../ui/Modal';
-import { ArrowUpCircle, ArrowDownCircle, Tag, Calendar, Sparkles } from 'lucide-react';
-import { format, parseISO } from 'date-fns'; // Adicionado parseISO
+import { ArrowUpCircle, ArrowDownCircle, Tag, Calendar } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
 
 export function TransactionModal({ isOpen, onClose, onSuccess, transactionToEdit = null, isBill = false }) {
   const { currentWallet } = useWallet();
@@ -12,15 +12,12 @@ export function TransactionModal({ isOpen, onClose, onSuccess, transactionToEdit
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
-  // Inicializa com a data local correta
   const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [userEditedCategory, setUserEditedCategory] = useState(false);
 
-  // 1. CONFIGURAÇÃO INICIAL
+  // 1. CONFIGURAÇÃO INICIAL (Sem lógica de estado de IA)
   useEffect(() => {
     if (isOpen) {
       if (transactionToEdit) {
@@ -29,16 +26,14 @@ export function TransactionModal({ isOpen, onClose, onSuccess, transactionToEdit
         setDescription(transactionToEdit.description);
         setCategory(transactionToEdit.category);
         
-        // CORREÇÃO NO CARREGAMENTO: parseISO evita que a data mude ao carregar para o input
         const dateObj = parseISO(transactionToEdit.transaction_date);
         setDate(format(dateObj, 'yyyy-MM-dd'));
-        
-        setUserEditedCategory(true);
       } else {
-        setAmount(''); setDescription(''); setCategory('');
+        setAmount(''); 
+        setDescription(''); 
+        setCategory('');
         setDate(format(new Date(), 'yyyy-MM-dd'));
         setType('EXPENSE');
-        setUserEditedCategory(false);
       }
     }
   }, [isOpen, transactionToEdit]);
@@ -56,41 +51,12 @@ export function TransactionModal({ isOpen, onClose, onSuccess, transactionToEdit
     fetchCategories();
   }, [isOpen, currentWallet]);
 
-  // 3. IA INTELIGENTE
-  useEffect(() => {
-    if (transactionToEdit || !isOpen || description.length < 3 || userEditedCategory) return;
-
-    const timer = setTimeout(async () => {
-      setAiLoading(true);
-      try {
-        const prompt = `Analise: "${description}". Categorias: [${categories.map(c => c.name).join(', ')}]. Responda JSON: {"type": "INCOME" ou "EXPENSE", "category": "Nome"}`;
-        const response = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${import.meta.env.VITE_OPENAI_API_KEY}` },
-          body: JSON.stringify({
-            model: "gpt-4o-mini",
-            messages: [{ role: "user", content: prompt }],
-            temperature: 0,
-            response_format: { type: "json_object" }
-          })
-        });
-        const data = await response.json();
-        const result = JSON.parse(data.choices[0].message.content);
-        if (result.category) {
-          setType(result.type);
-          setCategory(result.category);
-        }
-      } catch (e) { console.error(e); } finally { setAiLoading(false); }
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, [description, isOpen]);
+  // === 3. IA INTELIGENTE FOI COMPLETAMENTE REMOVIDA DAQUI ===
 
   const handleSave = async () => {
     if (!amount || !description || !category) return alert("Preencha tudo!");
     setLoading(true);
 
-    // CORREÇÃO NO SALVAMENTO: Forçamos o horário para meio-dia (T12:00:00)
-    // Isso impede que o fuso horário jogue a data para o dia anterior ou seguinte.
     const adjustedDate = new Date(date + 'T12:00:00');
 
     const payload = { 
@@ -99,7 +65,7 @@ export function TransactionModal({ isOpen, onClose, onSuccess, transactionToEdit
         amount: parseFloat(amount), 
         type, 
         category, 
-        transaction_date: adjustedDate, // Data ajustada
+        transaction_date: adjustedDate,
         is_paid: !isBill 
     };
 
@@ -114,8 +80,8 @@ export function TransactionModal({ isOpen, onClose, onSuccess, transactionToEdit
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={transactionToEdit ? "Editar" : "Novo"}>
       <div className="flex gap-2 mb-6 p-1 bg-black/20 rounded-xl border border-white/5">
-        <button onClick={() => { setType('EXPENSE'); setUserEditedCategory(true); }} className={`flex-1 py-2 rounded-lg font-bold ${type === 'EXPENSE' ? 'bg-red-500 text-white' : 'text-gray-400'}`}>Saída</button>
-        <button onClick={() => { setType('INCOME'); setUserEditedCategory(true); }} className={`flex-1 py-2 rounded-lg font-bold ${type === 'INCOME' ? 'bg-emerald-500 text-white' : 'text-gray-400'}`}>Entrada</button>
+        <button onClick={() => setType('EXPENSE')} className={`flex-1 py-2 rounded-lg font-bold transition-all ${type === 'EXPENSE' ? 'bg-red-500 text-white' : 'text-gray-400'}`}>Saída</button>
+        <button onClick={() => setType('INCOME')} className={`flex-1 py-2 rounded-lg font-bold transition-all ${type === 'INCOME' ? 'bg-emerald-500 text-white' : 'text-gray-400'}`}>Entrada</button>
       </div>
 
       <div className="space-y-4">
@@ -124,8 +90,7 @@ export function TransactionModal({ isOpen, onClose, onSuccess, transactionToEdit
         </div>
         
         <div className="bg-black/40 border border-white/10 rounded-xl p-4 relative">
-          <input type="text" className="w-full bg-transparent text-white outline-none" placeholder="Descrição..." value={description} onChange={e => { setDescription(e.target.value); setUserEditedCategory(false); }} />
-          {aiLoading && <Sparkles className="absolute right-4 top-5 text-blue-400 animate-pulse" size={20} />}
+          <input type="text" className="w-full bg-transparent text-white outline-none" placeholder="Descrição..." value={description} onChange={e => setDescription(e.target.value)} />
         </div>
 
         <div className="bg-black/40 border border-white/10 rounded-xl p-4">
@@ -133,9 +98,10 @@ export function TransactionModal({ isOpen, onClose, onSuccess, transactionToEdit
           <select 
             className="w-full bg-transparent text-white outline-none cursor-pointer" 
             value={category} 
-            onChange={e => { setCategory(e.target.value); setUserEditedCategory(true); }}
+            onChange={e => setCategory(e.target.value)}
           >
             <option value="" disabled className="bg-dim-gray text-white">Selecione uma opção...</option>
+            {/* Exibe dinamicamente apenas as categorias que batem com o tipo selecionado (Entrada/Saída) */}
             {categories.filter(c => c.type === type).map(c => (
               <option key={c.id} value={c.name} className="bg-dim-gray text-white">
                 {c.name}
